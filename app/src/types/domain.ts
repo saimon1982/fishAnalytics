@@ -25,7 +25,36 @@ export interface WeatherSnapshot {
   windSpeedKmh: number | null
   pressureHpa: number | null
   moonPhase: string | null
+  sunrise: Date | null
+  sunset: Date | null
   fetchedAt: Date | null
+}
+
+export type SolunarRating = 'poor' | 'average' | 'good' | 'excellent'
+export type TideLevel = 'neap' | 'medium' | 'high' | 'spring'
+export type SolunarPeriodType = 'major' | 'minor'
+export type SolunarPeriodLabel = 'moonrise' | 'moonset' | 'transit' | 'antitransit'
+
+export interface SolunarPeriod {
+  type: SolunarPeriodType
+  label: SolunarPeriodLabel
+  at: Date
+}
+
+export interface SolunarSnapshot {
+  computedAt: Date
+  activityScore: number       // 0..100
+  rating: SolunarRating
+  tideCoefficient: number     // 20..120 (French-style)
+  tideLevel: TideLevel
+  moonPhase: string           // human-readable name
+  moonPhaseValue: number      // 0..1 synodic position
+  moonIlluminationPct: number // 0..100
+  moonrise: Date | null
+  moonset: Date | null
+  moonTransit: Date | null
+  moonAntitransit: Date | null
+  periods: SolunarPeriod[]
 }
 
 export interface CatchRecord {
@@ -43,6 +72,7 @@ export interface CatchRecord {
   waterType: WaterType | null
   photos: PhotoRef[]
   weather: WeatherSnapshot
+  solunar: SolunarSnapshot | null
   metadata: {
     createdAt: Date
     updatedAt: Date
@@ -50,7 +80,7 @@ export interface CatchRecord {
   }
 }
 
-export type CatchFormData = Omit<CatchRecord, 'id' | 'weather' | 'metadata' | 'photos'> & {
+export type CatchFormData = Omit<CatchRecord, 'id' | 'weather' | 'solunar' | 'metadata' | 'photos'> & {
   photoFiles?: File[]
 }
 

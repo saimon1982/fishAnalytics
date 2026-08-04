@@ -1,4 +1,5 @@
 import type { WeatherSnapshot } from '@/types/domain'
+import { moonPhaseName, getMoonIllumination } from '@/modules/solunar/services/solunarService'
 
 interface OpenMeteoResponse {
   current: {
@@ -8,31 +9,9 @@ interface OpenMeteoResponse {
   }
   daily?: {
     time: string[]
+    sunrise?: string[]
+    sunset?: string[]
   }
-}
-
-const MOON_PHASES = [
-  'New Moon',
-  'Waxing Crescent',
-  'First Quarter',
-  'Waxing Gibbous',
-  'Full Moon',
-  'Waning Gibbous',
-  'Last Quarter',
-  'Waning Crescent',
-]
-
-/**
- * Compute moon phase label from a date using synodic month approximation.
- * This avoids any paid API.
- */
-function computeMoonPhase(date: Date): string {
-  const knownNewMoon = new Date('2000-01-06T18:14:00Z')
-  const synodicMonth = 29.530588853
-  const diff = (date.getTime() - knownNewMoon.getTime()) / (1000 * 60 * 60 * 24)
-  const normalized = ((diff % synodicMonth) + synodicMonth) % synodicMonth
-  const index = Math.floor((normalized / synodicMonth) * 8) % 8
-  return MOON_PHASES[index]
 }
 
 export async function fetchWeather(lat: number, lng: number, catchAt: Date): Promise<WeatherSnapshot> {
@@ -42,6 +21,7 @@ export async function fetchWeather(lat: number, lng: number, catchAt: Date): Pro
       `https://api.open-meteo.com/v1/forecast` +
       `?latitude=${lat}&longitude=${lng}` +
       `&current=weather_code,wind_speed_10m,surface_pressure` +
+      `&daily=sunrise,sunset` +
       `&start_date=${dateStr}&end_date=${dateStr}` +
       `&timezone=auto`
 
@@ -49,7 +29,9 @@ export async function fetchWeather(lat: number, lng: number, catchAt: Date): Pro
     if (!response.ok) throw new Error(`Open-Meteo HTTP ${response.status}`)
 
     const data: OpenMeteoResponse = await response.json()
-    const moonPhase = computeMoonPhase(catchAt)
+    const moonPhase = moonPhaseName(getMoonIllumination(catchAt).phase)
+    const sunriseStr = data.daily?.sunrise?.[0] ?? null
+    const sunsetStr = data.daily?.sunset?.[0] ?? null
 
     return {
       status: 'complete',
@@ -58,6 +40,8 @@ export async function fetchWeather(lat: number, lng: number, catchAt: Date): Pro
       windSpeedKmh: data.current.wind_speed_10m,
       pressureHpa: data.current.surface_pressure,
       moonPhase,
+      sunrise: sunriseStr ? new Date(sunriseStr) : null,
+      sunset: sunsetStr ? new Date(sunsetStr) : null,
       fetchedAt: new Date(),
     }
   } catch {
@@ -68,6 +52,8 @@ export async function fetchWeather(lat: number, lng: number, catchAt: Date): Pro
       windSpeedKmh: null,
       pressureHpa: null,
       moonPhase: null,
+      sunrise: null,
+      sunset: null,
       fetchedAt: null,
     }
   }

@@ -7,6 +7,7 @@ import {
   updateCatchWeather,
 } from '../services/catchesService'
 import { fetchWeather } from '@/modules/weather/services/weatherService'
+import { computeSolunar } from '@/modules/solunar/services/solunarService'
 import type { CatchFormData } from '@/types/domain'
 
 export const CATCHES_KEY = 'catches'
@@ -24,7 +25,14 @@ export function useCreateCatch(uid: string) {
   return useMutation({
     mutationFn: async ({ data, photoFiles }: { data: CatchFormData; photoFiles: File[] }) => {
       const weather = await fetchWeather(data.location.lat, data.location.lng, data.catchAt)
-      return createCatch(uid, data, weather, photoFiles)
+      const solunar = computeSolunar({
+        at: data.catchAt,
+        lat: data.location.lat,
+        lng: data.location.lng,
+        sunrise: weather.sunrise,
+        sunset: weather.sunset,
+      })
+      return createCatch(uid, data, weather, solunar, photoFiles)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: [CATCHES_KEY, uid] }),
   })
@@ -67,7 +75,14 @@ export function useRetryWeather(uid: string) {
         catchRecord.location.lng,
         catchRecord.catchAt,
       )
-      await updateCatchWeather(uid, catchRecord.id, weather)
+      const solunar = computeSolunar({
+        at: catchRecord.catchAt,
+        lat: catchRecord.location.lat,
+        lng: catchRecord.location.lng,
+        sunrise: weather.sunrise,
+        sunset: weather.sunset,
+      })
+      await updateCatchWeather(uid, catchRecord.id, weather, solunar)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: [CATCHES_KEY, uid] }),
   })

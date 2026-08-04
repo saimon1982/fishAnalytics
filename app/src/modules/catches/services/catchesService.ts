@@ -13,7 +13,14 @@ import {
 } from 'firebase/firestore'
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage'
 import { db, storage } from '@/config/firebase'
-import type { CatchRecord, CatchFormData, PhotoRef, WeatherSnapshot } from '@/types/domain'
+import type {
+  CatchRecord,
+  CatchFormData,
+  PhotoRef,
+  WeatherSnapshot,
+  SolunarSnapshot,
+  SolunarPeriod,
+} from '@/types/domain'
 
 const MAX_PHOTOS = 3
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024
@@ -25,6 +32,38 @@ function catchesRef(uid: string) {
 
 function catchDocRef(uid: string, catchId: string) {
   return doc(db, 'users', uid, 'catches', catchId)
+}
+
+function tsToDate(v: unknown): Date | null {
+  if (!v) return null
+  if (v instanceof Timestamp) return v.toDate()
+  if (v instanceof Date) return v
+  return null
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function firestoreDataToSolunar(data: any): SolunarSnapshot | null {
+  if (!data) return null
+  return {
+    computedAt: tsToDate(data.computedAt) ?? new Date(),
+    activityScore: data.activityScore ?? 0,
+    rating: data.rating ?? 'poor',
+    tideCoefficient: data.tideCoefficient ?? 0,
+    tideLevel: data.tideLevel ?? 'neap',
+    moonPhase: data.moonPhase ?? '',
+    moonPhaseValue: data.moonPhaseValue ?? 0,
+    moonIlluminationPct: data.moonIlluminationPct ?? 0,
+    moonrise: tsToDate(data.moonrise),
+    moonset: tsToDate(data.moonset),
+    moonTransit: tsToDate(data.moonTransit),
+    moonAntitransit: tsToDate(data.moonAntitransit),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    periods: (data.periods ?? []).map((p: any): SolunarPeriod => ({
+      type: p.type,
+      label: p.label,
+      at: tsToDate(p.at) ?? new Date(0),
+    })),
+  }
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -51,8 +90,11 @@ function firestoreDataToCatch(id: string, data: any): CatchRecord {
     ) ?? [],
     weather: {
       ...data.weather,
-      fetchedAt: data.weather?.fetchedAt ? (data.weather.fetchedAt as Timestamp).toDate() : null,
+      sunrise: tsToDate(data.weather?.sunrise),
+      sunset: tsToDate(data.weather?.sunset),
+      fetchedAt: tsToDate(data.weather?.fetchedAt),
     },
+    solunar: firestoreDataToSolunar(data.solunar),
     metadata: {
       createdAt: (data.metadata?.createdAt as Timestamp).toDate(),
       updatedAt: (data.metadata?.updatedAt as Timestamp).toDate(),
@@ -116,10 +158,33 @@ export async function deletePhoto(photo: PhotoRef): Promise<void> {
   await deleteObject(storageRef)
 }
 
+function weatherForFirestore(w: WeatherSnapshot): Record<string, unknown> {
+  return {
+    ...w,
+    sunrise: w.sunrise ? Timestamp.fromDate(w.sunrise) : null,
+    sunset: w.sunset ? Timestamp.fromDate(w.sunset) : null,
+    fetchedAt: w.fetchedAt ? Timestamp.fromDate(w.fetchedAt) : null,
+  }
+}
+
+function solunarForFirestore(s: SolunarSnapshot | null): Record<string, unknown> | null {
+  if (!s) return null
+  return {
+    ...s,
+    computedAt: Timestamp.fromDate(s.computedAt),
+    moonrise: s.moonrise ? Timestamp.fromDate(s.moonrise) : null,
+    moonset: s.moonset ? Timestamp.fromDate(s.moonset) : null,
+    moonTransit: s.moonTransit ? Timestamp.fromDate(s.moonTransit) : null,
+    moonAntitransit: s.moonAntitransit ? Timestamp.fromDate(s.moonAntitransit) : null,
+    periods: s.periods.map((p) => ({ ...p, at: Timestamp.fromDate(p.at) })),
+  }
+}
+
 export async function createCatch(
   uid: string,
   data: CatchFormData,
   weather: WeatherSnapshot,
+  solunar: SolunarSnapshot | null,
   photoFiles: File[],
 ): Promise<CatchRecord> {
   if (photoFiles.length > MAX_PHOTOS) throw new Error('tooManyPhotos')
@@ -137,7 +202,8 @@ export async function createCatch(
     waterTempC: data.waterTempC ?? null,
     waterType: data.waterType ?? null,
     photos: [],
-    weather,
+    weather: weatherForFirestore(weather),
+    solunar: solunarForFirestore(solunar),
     metadata: {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -145,9 +211,8 @@ export async function createCatch(
     },
   })
 
-  let photos: PhotoRef[] = []
   if (photoFiles.length > 0) {
-    photos = await uploadPhotos(uid, docRef.id, photoFiles)
+    const photos = await uploadPhotos(uid, docRef.id, photoFiles)
     await updateDoc(docRef, { photos })
   }
 
@@ -195,9 +260,15 @@ export async function deleteCatch(uid: string, catchRecord: CatchRecord): Promis
   await deleteDoc(catchDocRef(uid, catchRecord.id))
 }
 
-export async function updateCatchWeather(uid: string, catchId: string, weather: WeatherSnapshot): Promise<void> {
+export async function updateCatchWeather(
+  uid: string,
+  catchId: string,
+  weather: WeatherSnapshot,
+  solunar: SolunarSnapshot | null,
+): Promise<void> {
   await updateDoc(catchDocRef(uid, catchId), {
-    weather,
+    weather: weatherForFirestore(weather),
+    solunar: solunarForFirestore(solunar),
     'metadata.updatedAt': serverTimestamp(),
   })
 }

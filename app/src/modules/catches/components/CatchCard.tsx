@@ -1,12 +1,26 @@
 import {
   Card, CardContent, CardMedia, Typography, Stack, Chip, Box,
-  IconButton, Menu, MenuItem, Tooltip,
+  IconButton, Menu, MenuItem, Tooltip, LinearProgress,
 } from '@mui/material'
-import { MoreVert, LocationOn, WbSunny, Warning } from '@mui/icons-material'
+import { MoreVert, LocationOn, WbSunny, Warning, Waves, SetMeal } from '@mui/icons-material'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { CatchRecord } from '@/types/domain'
+import type { CatchRecord, SolunarRating, TideLevel } from '@/types/domain'
 import { weatherCodeDescription } from '@/modules/weather/services/weatherService'
+
+const RATING_COLOR: Record<SolunarRating, 'error' | 'warning' | 'success' | 'info'> = {
+  poor: 'error',
+  average: 'warning',
+  good: 'info',
+  excellent: 'success',
+}
+
+const TIDE_COLOR: Record<TideLevel, 'default' | 'primary' | 'secondary' | 'warning'> = {
+  neap: 'default',
+  medium: 'primary',
+  high: 'secondary',
+  spring: 'warning',
+}
 
 interface Props {
   catchRecord: CatchRecord
@@ -25,6 +39,7 @@ export function CatchCard({ catchRecord, onEdit, onDelete, onRetryWeather }: Pro
 
   const mainPhoto = catchRecord.photos[0]
   const weatherComplete = catchRecord.weather.status === 'complete'
+  const solunar = catchRecord.solunar
 
   const dateStr = catchRecord.catchAt.toLocaleDateString(undefined, {
     day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
@@ -84,7 +99,11 @@ export function CatchCard({ catchRecord, onEdit, onDelete, onRetryWeather }: Pro
                 </Typography>
               )}
               {catchRecord.weather.moonPhase && (
-                <Chip size="small" label={catchRecord.weather.moonPhase} sx={{ ml: 0.5 }} />
+                <Chip
+                  size="small"
+                  label={t(`moonPhases.${catchRecord.weather.moonPhase}`, { defaultValue: catchRecord.weather.moonPhase })}
+                  sx={{ ml: 0.5 }}
+                />
               )}
             </>
           ) : (
@@ -96,6 +115,43 @@ export function CatchCard({ catchRecord, onEdit, onDelete, onRetryWeather }: Pro
             </Tooltip>
           )}
         </Box>
+
+        {solunar && (
+          <Box sx={{ mt: 1.5, p: 1, bgcolor: 'action.hover', borderRadius: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
+              <SetMeal fontSize="small" color="action" />
+              <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                {t('solunarActivity')}:
+              </Typography>
+              <Chip
+                size="small"
+                label={`${solunar.activityScore} · ${t(`solunarRating${solunar.rating.charAt(0).toUpperCase()}${solunar.rating.slice(1)}` as const)}`}
+                color={RATING_COLOR[solunar.rating]}
+                sx={{ ml: 0.5 }}
+              />
+            </Box>
+            <LinearProgress
+              variant="determinate"
+              value={solunar.activityScore}
+              color={RATING_COLOR[solunar.rating]}
+              sx={{ height: 6, borderRadius: 3, mb: 0.75 }}
+            />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
+              <Waves fontSize="small" color="action" />
+              <Tooltip title={t('tideCoefficient')}>
+                <Chip
+                  size="small"
+                  label={`${solunar.tideCoefficient} · ${t(`tideLevel${solunar.tideLevel.charAt(0).toUpperCase()}${solunar.tideLevel.slice(1)}` as const)}`}
+                  color={TIDE_COLOR[solunar.tideLevel]}
+                  variant="outlined"
+                />
+              </Tooltip>
+              <Typography variant="caption" color="text.secondary">
+                · {solunar.moonIlluminationPct}% {t('moonIllumination').toLowerCase()}
+              </Typography>
+            </Box>
+          </Box>
+        )}
       </CardContent>
     </Card>
   )

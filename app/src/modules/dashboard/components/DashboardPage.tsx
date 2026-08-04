@@ -33,9 +33,12 @@ function groupByPeriod(dates: Date[], period: Period): Record<string, number> {
 
 export function DashboardPage({ uid }: Props) {
   const { t } = useTranslation('dashboard')
+  const { t: tc } = useTranslation('catches')
   const { data: catches, isLoading } = useCatches(uid)
   const [period, setPeriod] = useState<Period>('month')
   const [selectedSpecies, setSelectedSpecies] = useState('all')
+
+  const translateMoonPhase = (phase: string) => tc(`moonPhases.${phase}`, { defaultValue: phase })
 
   const speciesData = useMemo(() => {
     const counts: Record<string, number> = {}
@@ -79,9 +82,14 @@ export function DashboardPage({ uid }: Props) {
       if (c.weather.moonPhase) counts[c.weather.moonPhase] = (counts[c.weather.moonPhase] ?? 0) + 1
     }
     return Object.entries(counts)
-      .map(([phase, count], index) => ({ phase, count, fill: COLORS[index % COLORS.length] }))
+      .map(([phase, count], index) => ({
+        phase: translateMoonPhase(phase),
+        count,
+        fill: COLORS[index % COLORS.length],
+      }))
       .sort((a, b) => b.count - a.count)
-  }, [catches])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catches, tc])
 
   if (isLoading) return <Box sx={{ display: 'flex', justifyContent: 'center', mt: 8 }}><CircularProgress /></Box>
 
