@@ -19,6 +19,24 @@ service cloud.firestore {
         && (!('photos' in data) || data.photos.size() <= 3);
     }
 
+    function validInitialIdentification() {
+      let data = request.resource.data;
+      return !('fishIdentification' in data) || (
+        data.fishIdentification.status in ['pending', 'not_applicable']
+        && data.fishIdentification.expectedPhotos is int
+        && data.fishIdentification.expectedPhotos >= 0
+        && data.fishIdentification.expectedPhotos <= 3
+        && data.fishIdentification.processedPhotos == 0
+        && data.fishIdentification.fishId == null
+      );
+    }
+
+    function identificationUnchanged() {
+      return (!('fishIdentification' in resource.data)
+          && !('fishIdentification' in request.resource.data))
+        || (request.resource.data.fishIdentification == resource.data.fishIdentification);
+    }
+
     // Whitelist: readable by any authenticated user (needed during login check),
     // writable only by admin (manage via Firebase Console or Admin SDK).
     match /whitelist/{email} {
@@ -32,9 +50,19 @@ service cloud.firestore {
 
       match /catches/{catchId} {
         allow read: if isAuthenticated() && isOwner(uid);
-        allow create: if isAuthenticated() && isOwner(uid) && validCatch();
-        allow update: if isAuthenticated() && isOwner(uid) && validCatch();
+        allow create: if isAuthenticated() && isOwner(uid) && validCatch() && validInitialIdentification();
+        allow update: if isAuthenticated() && isOwner(uid) && validCatch() && identificationUnchanged();
         allow delete: if isAuthenticated() && isOwner(uid);
+      }
+
+      match /fish/{fishId} {
+        allow read: if isAuthenticated() && isOwner(uid);
+        allow write: if false;
+      }
+
+      match /fishEmbeddings/{embeddingId} {
+        allow read: if isAuthenticated() && isOwner(uid);
+        allow write: if false;
       }
 
       match /shares/{shareId} {

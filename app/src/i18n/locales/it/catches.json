@@ -64,5 +64,10 @@
   "gettingLocation": "Rilevamento posizione...",
   "locationError": "Impossibile rilevare la posizione",
   "latitude": "Latitudine",
-  "longitude": "Longitudine"
+  "longitude": "Longitudine",
+  "fishIdentificationProcessing": "Identificazione del pesce in corso…",
+  "fishIdentificationFailed": "Non è stato possibile identificare il pesce",
+  "fishPossibleMatch": "Possibile ricattura: verifica il collegamento",
+  "relatedCatches": "Stesso pesce · {{count}} catture",
+  "relatedCatchesTitle": "Catture dello stesso pesce"
 }

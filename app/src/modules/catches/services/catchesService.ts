@@ -20,6 +20,7 @@ import type {
   WeatherSnapshot,
   SolunarSnapshot,
   SolunarPeriod,
+  FishIdentification,
 } from '@/types/domain'
 
 const MAX_PHOTOS = 3
@@ -68,6 +69,7 @@ function firestoreDataToSolunar(data: any): SolunarSnapshot | null {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function firestoreDataToCatch(id: string, data: any): CatchRecord {
+  const identification = data.fishIdentification ?? {}
   return {
     id,
     species: data.species,
@@ -95,6 +97,19 @@ function firestoreDataToCatch(id: string, data: any): CatchRecord {
       fetchedAt: tsToDate(data.weather?.fetchedAt),
     },
     solunar: firestoreDataToSolunar(data.solunar),
+    fishIdentification: {
+      // Historical catches need an explicit backfill; do not poll forever merely
+      // because an older document contains photos but no identification state.
+      status: identification.status ?? 'not_applicable',
+      fishId: identification.fishId ?? null,
+      bestMatchCatchId: identification.bestMatchCatchId ?? null,
+      similarity: identification.similarity ?? null,
+      processedPhotos: identification.processedPhotos ?? 0,
+      expectedPhotos: identification.expectedPhotos ?? data.photos?.length ?? 0,
+      model: identification.model ?? null,
+      errorCode: identification.errorCode ?? null,
+      computedAt: tsToDate(identification.computedAt),
+    } satisfies FishIdentification,
     metadata: {
       createdAt: (data.metadata?.createdAt as Timestamp).toDate(),
       updatedAt: (data.metadata?.updatedAt as Timestamp).toDate(),
@@ -204,6 +219,17 @@ export async function createCatch(
     photos: [],
     weather: weatherForFirestore(weather),
     solunar: solunarForFirestore(solunar),
+    fishIdentification: {
+      status: photoFiles.length > 0 ? 'pending' : 'not_applicable',
+      fishId: null,
+      bestMatchCatchId: null,
+      similarity: null,
+      processedPhotos: 0,
+      expectedPhotos: photoFiles.length,
+      model: null,
+      errorCode: null,
+      computedAt: null,
+    },
     metadata: {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),

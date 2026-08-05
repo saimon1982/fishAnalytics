@@ -57,6 +57,32 @@ export interface SolunarSnapshot {
   periods: SolunarPeriod[]
 }
 
+export type FishIdentificationStatus =
+  | 'not_applicable'
+  | 'pending'
+  | 'processing'
+  | 'unique'
+  | 'matched'
+  | 'possible_match'
+  | 'failed'
+
+export interface FishIdentification {
+  status: FishIdentificationStatus
+  fishId: string | null
+  bestMatchCatchId: string | null
+  similarity: number | null
+  processedPhotos: number
+  expectedPhotos: number
+  model: {
+    name: string
+    version: string
+    embeddingVersion: string
+    dimensions: number
+  } | null
+  errorCode: string | null
+  computedAt: Date | null
+}
+
 export interface CatchRecord {
   id: string
   species: string
@@ -73,6 +99,7 @@ export interface CatchRecord {
   photos: PhotoRef[]
   weather: WeatherSnapshot
   solunar: SolunarSnapshot | null
+  fishIdentification: FishIdentification
   metadata: {
     createdAt: Date
     updatedAt: Date
@@ -80,7 +107,7 @@ export interface CatchRecord {
   }
 }
 
-export type CatchFormData = Omit<CatchRecord, 'id' | 'weather' | 'solunar' | 'metadata' | 'photos'> & {
+export type CatchFormData = Omit<CatchRecord, 'id' | 'weather' | 'solunar' | 'fishIdentification' | 'metadata' | 'photos'> & {
   photoFiles?: File[]
 }
 

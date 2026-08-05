@@ -17,6 +17,11 @@ export function useCatches(uid: string) {
     queryKey: [CATCHES_KEY, uid],
     queryFn: () => getCatches(uid),
     enabled: !!uid,
+    refetchInterval: (query) => {
+      const records = query.state.data
+      return records?.some((record) =>
+        ['pending', 'processing'].includes(record.fishIdentification.status)) ? 4000 : false
+    },
   })
 }
 

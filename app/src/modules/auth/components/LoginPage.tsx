@@ -14,8 +14,20 @@ export function LoginPage() {
   const setAuthErrorCode = useAuthStore((state) => state.setAuthErrorCode)
   const navigate = useNavigate()
   const [loginRequested, setLoginRequested] = useState(false)
-  const [authError, setAuthError] = useState<string | null>(null)
+  const [localAuthError, setLocalAuthError] = useState<string | null>(null)
+  const [persistedErrorCode, setPersistedErrorCode] = useState<string | null>(() =>
+    window.localStorage.getItem(AUTH_ERROR_STORAGE_KEY))
   const isSigningIn = loginRequested
+
+  const errorMessage = (code: string | null) => {
+    if (!code) return null
+    if (code === 'auth/user-not-whitelisted') return t('errorNotWhitelisted')
+    if (code === 'auth/popup-closed-by-user') return t('errorPopupClosed')
+    if (code === 'auth/unauthorized-domain') return t('errorUnauthorizedDomain')
+    if (code === 'auth/operation-not-allowed') return t('errorOperationNotAllowed')
+    return `${t('errorGeneric')} (${code})`
+  }
+  const authError = localAuthError ?? errorMessage(authErrorCode ?? persistedErrorCode)
 
   useEffect(() => {
     if (user) {
@@ -23,53 +35,27 @@ export function LoginPage() {
     }
   }, [user, navigate])
 
-  useEffect(() => {
-    if (!loading) {
-      setLoginRequested(false)
-    }
-  }, [loading])
-
-  useEffect(() => {
-    const code = authErrorCode ?? window.localStorage.getItem(AUTH_ERROR_STORAGE_KEY)
-    if (!code) {
-      return
-    }
-
-    if (code === 'auth/user-not-whitelisted') {
-      setAuthError(t('errorNotWhitelisted'))
-    } else if (code === 'auth/popup-closed-by-user') {
-      setAuthError(t('errorPopupClosed'))
-    } else if (code === 'auth/unauthorized-domain') {
-      setAuthError(t('errorUnauthorizedDomain'))
-    } else if (code === 'auth/operation-not-allowed') {
-      setAuthError(t('errorOperationNotAllowed'))
-    } else {
-      setAuthError(`${t('errorGeneric')} (${code})`)
-    }
-
-    window.localStorage.removeItem(AUTH_ERROR_STORAGE_KEY)
-  }, [authErrorCode, t])
-
   const handleLoginClick = async () => {
     if (loginRequested || loading) return
     setAuthErrorCode(null)
     window.localStorage.removeItem(AUTH_ERROR_STORAGE_KEY)
-    setAuthError(null)
+    setPersistedErrorCode(null)
+    setLocalAuthError(null)
     setLoginRequested(true)
     try {
       await loginWithGoogle()
     } catch (error) {
       const code = (error as { code?: string })?.code
       if (code === 'auth/user-not-whitelisted') {
-        setAuthError(t('errorNotWhitelisted'))
+        setLocalAuthError(t('errorNotWhitelisted'))
       } else if (code === 'auth/popup-closed-by-user') {
-        setAuthError(t('errorPopupClosed'))
+        setLocalAuthError(t('errorPopupClosed'))
       } else if (code === 'auth/unauthorized-domain') {
-        setAuthError(t('errorUnauthorizedDomain'))
+        setLocalAuthError(t('errorUnauthorizedDomain'))
       } else if (code === 'auth/operation-not-allowed') {
-        setAuthError(t('errorOperationNotAllowed'))
+        setLocalAuthError(t('errorOperationNotAllowed'))
       } else {
-        setAuthError(`${t('errorGeneric')} ${code ? `(${code})` : ''}`.trim())
+        setLocalAuthError(`${t('errorGeneric')} ${code ? `(${code})` : ''}`.trim())
       }
     } finally {
       setLoginRequested(false)

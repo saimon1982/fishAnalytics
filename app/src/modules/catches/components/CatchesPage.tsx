@@ -27,6 +27,14 @@ export function CatchesPage({ uid }: Props) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editTarget, setEditTarget] = useState<CatchRecord | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<CatchRecord | null>(null)
+  const [relatedTarget, setRelatedTarget] = useState<CatchRecord | null>(null)
+
+  const relatedCatches = relatedTarget?.fishIdentification.fishId
+    ? (catches ?? []).filter((record) =>
+        record.id !== relatedTarget.id
+        && (record.fishIdentification.fishId === relatedTarget.fishIdentification.fishId
+          || record.id === relatedTarget.fishIdentification.bestMatchCatchId))
+    : []
 
   const formDefaultValues = editTarget
     ? {
@@ -92,12 +100,18 @@ export function CatchesPage({ uid }: Props) {
 
       <Grid container spacing={3}>
         {catches?.map((c) => (
-          <Grid key={c.id} size={{ xs: 12, sm: 6, md: 4 }}>
+          <Grid key={c.id} id={`catch-${c.id}`} size={{ xs: 12, sm: 6, md: 4 }}>
             <CatchCard
               catchRecord={c}
               onEdit={handleEdit}
               onDelete={setDeleteTarget}
               onRetryWeather={(r) => retryWeatherMutation.mutate(r)}
+              relatedCount={(catches ?? []).filter((candidate) => candidate.id !== c.id && (
+                (!!c.fishIdentification.fishId
+                  && candidate.fishIdentification.fishId === c.fishIdentification.fishId)
+                || candidate.id === c.fishIdentification.bestMatchCatchId
+              )).length}
+              onShowRelated={setRelatedTarget}
             />
           </Grid>
         ))}
@@ -134,6 +148,26 @@ export function CatchesPage({ uid }: Props) {
               {tc('delete')}
             </Button>
           </Box>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!relatedTarget} onClose={() => setRelatedTarget(null)} maxWidth="sm" fullWidth>
+        <DialogTitle>{t('relatedCatchesTitle')}</DialogTitle>
+        <DialogContent>
+          {relatedCatches.map((record) => (
+            <Button
+              key={record.id}
+              fullWidth
+              sx={{ justifyContent: 'space-between', mb: 1 }}
+              onClick={() => {
+                setRelatedTarget(null)
+                setTimeout(() => document.getElementById(`catch-${record.id}`)?.scrollIntoView({ behavior: 'smooth' }), 0)
+              }}
+            >
+              <span>{record.species}</span>
+              <span>{record.catchAt.toLocaleDateString()}</span>
+            </Button>
+          ))}
         </DialogContent>
       </Dialog>
     </Box>

@@ -23,6 +23,23 @@
         { "fieldPath": "weather.status", "order": "ASCENDING" },
         { "fieldPath": "catchAt", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "catches",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "fishIdentification.fishId", "order": "ASCENDING" },
+        { "fieldPath": "catchAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "fishEmbeddings",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "speciesKey", "order": "ASCENDING" },
+        { "fieldPath": "embeddingVersion", "order": "ASCENDING" },
+        { "fieldPath": "embedding", "vectorConfig": { "dimension": 1024, "flat": {} } }
+      ]
     }
   ],
   "fieldOverrides": []

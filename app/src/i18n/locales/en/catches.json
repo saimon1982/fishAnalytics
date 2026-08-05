@@ -64,5 +64,10 @@
   "gettingLocation": "Detecting location...",
   "locationError": "Unable to detect location",
   "latitude": "Latitude",
-  "longitude": "Longitude"
+  "longitude": "Longitude",
+  "fishIdentificationProcessing": "Fish identification in progress…",
+  "fishIdentificationFailed": "The fish could not be identified",
+  "fishPossibleMatch": "Possible recapture: verify the association",
+  "relatedCatches": "Same fish · {{count}} catches",
+  "relatedCatchesTitle": "Catches of the same fish"
 }

@@ -30,6 +30,15 @@ export function SearchPage({ uid }: Props) {
   const [filterDateFrom, setFilterDateFrom] = useState('')
   const [filterDateTo, setFilterDateTo] = useState('')
   const [editTarget, setEditTarget] = useState<CatchRecord | null>(null)
+  const [relatedTarget, setRelatedTarget] = useState<CatchRecord | null>(null)
+
+  const relatedCatches = relatedTarget
+    ? (catches ?? []).filter((record) => record.id !== relatedTarget.id && (
+        (!!relatedTarget.fishIdentification.fishId
+          && record.fishIdentification.fishId === relatedTarget.fishIdentification.fishId)
+        || record.id === relatedTarget.fishIdentification.bestMatchCatchId
+      ))
+    : []
 
   const allTechniques = useMemo(
     () => [...new Set((catches ?? []).map((c) => c.technique).filter(Boolean))] as string[],
@@ -118,6 +127,12 @@ export function SearchPage({ uid }: Props) {
               onEdit={setEditTarget}
               onDelete={(r) => deleteMutation.mutate(r)}
               onRetryWeather={(r) => retryWeatherMutation.mutate(r)}
+              relatedCount={(catches ?? []).filter((candidate) => candidate.id !== c.id && (
+                (!!c.fishIdentification.fishId
+                  && candidate.fishIdentification.fishId === c.fishIdentification.fishId)
+                || candidate.id === c.fishIdentification.bestMatchCatchId
+              )).length}
+              onShowRelated={setRelatedTarget}
             />
           </Grid>
         ))}
@@ -144,6 +159,18 @@ export function SearchPage({ uid }: Props) {
               loading={updateMutation.isPending}
             />
           )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!relatedTarget} onClose={() => setRelatedTarget(null)} maxWidth="sm" fullWidth>
+        <DialogTitle>{tcat('relatedCatchesTitle')}</DialogTitle>
+        <DialogContent>
+          {relatedCatches.map((record) => (
+            <Button key={record.id} fullWidth sx={{ justifyContent: 'space-between', mb: 1 }}>
+              <span>{record.species}</span>
+              <span>{record.catchAt.toLocaleDateString()}</span>
+            </Button>
+          ))}
         </DialogContent>
       </Dialog>
 

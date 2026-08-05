@@ -1,4 +1,17 @@
 {
+  "functions": {
+    "source": "functions",
+    "runtime": "python312",
+    "ignore": [
+      ".venv",
+      "venv",
+      "dataset",
+      "__pycache__",
+      "*.pyc",
+      "benchmark.csv",
+      "threshold-report.csv"
+    ]
+  },
   "firestore": {
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"

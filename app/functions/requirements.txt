@@ -1,0 +1,11 @@
+firebase-functions==0.4.3
+firebase-admin==7.1.0
+google-cloud-firestore==2.21.0
+huggingface-hub==0.36.0
+numpy==2.2.6
+Pillow==11.3.0
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.8.0+cpu
+torchvision==0.23.0+cpu
+timm==1.0.19
+transformers==4.57.1

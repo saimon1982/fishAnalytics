@@ -1,8 +1,9 @@
 import {
   Card, CardContent, CardMedia, Typography, Stack, Chip, Box,
   IconButton, Menu, MenuItem, Tooltip, LinearProgress,
+  Button, CircularProgress, Alert,
 } from '@mui/material'
-import { MoreVert, LocationOn, WbSunny, Warning, Waves, SetMeal } from '@mui/icons-material'
+import { MoreVert, LocationOn, WbSunny, Warning, Waves, SetMeal, Link as LinkIcon } from '@mui/icons-material'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CatchRecord, SolunarRating, TideLevel } from '@/types/domain'
@@ -27,9 +28,11 @@ interface Props {
   onEdit: (c: CatchRecord) => void
   onDelete: (c: CatchRecord) => void
   onRetryWeather: (c: CatchRecord) => void
+  relatedCount?: number
+  onShowRelated?: (c: CatchRecord) => void
 }
 
-export function CatchCard({ catchRecord, onEdit, onDelete, onRetryWeather }: Props) {
+export function CatchCard({ catchRecord, onEdit, onDelete, onRetryWeather, relatedCount = 0, onShowRelated }: Props) {
   const { t } = useTranslation('catches')
   const { t: tc } = useTranslation('common')
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
@@ -151,6 +154,29 @@ export function CatchCard({ catchRecord, onEdit, onDelete, onRetryWeather }: Pro
               </Typography>
             </Box>
           </Box>
+        )}
+
+        {['pending', 'processing'].includes(catchRecord.fishIdentification.status) && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1.5 }}>
+            <CircularProgress size={14} />
+            <Typography variant="caption">{t('fishIdentificationProcessing')}</Typography>
+          </Box>
+        )}
+        {catchRecord.fishIdentification.status === 'failed' && (
+          <Alert severity="warning" sx={{ mt: 1.5, py: 0 }}>{t('fishIdentificationFailed')}</Alert>
+        )}
+        {catchRecord.fishIdentification.status === 'possible_match' && (
+          <Alert severity="info" sx={{ mt: 1.5, py: 0 }}>{t('fishPossibleMatch')}</Alert>
+        )}
+        {catchRecord.fishIdentification.fishId && relatedCount > 0 && onShowRelated && (
+          <Button
+            size="small"
+            startIcon={<LinkIcon />}
+            onClick={() => onShowRelated(catchRecord)}
+            sx={{ mt: 1 }}
+          >
+            {t('relatedCatches', { count: relatedCount + 1 })}
+          </Button>
         )}
       </CardContent>
     </Card>
